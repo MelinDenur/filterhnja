@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактор фильтра предметов PoE</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+        h1 {
+            text-align: center;
+            color: #b08a5f;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .category {
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        label {
+            display: block;
+            margin: 8px 0;
+        }
+        button {
+            background: #4a4a4a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #5a5a5a;
+        }
+        textarea {
+            width: 100%;
+            height: 400px;
+            background: #151515;
+            color: #e0e0e0;
+            border: 1px solid #444;
+            font-family: 'Courier New', monospace;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .button-group {
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Редактор фильтра предметов Path of Exile</h1>
+
+        <div class="controls">
+            <div class="category">
+                <h3>Валюта</h3>
+                <label><input type="checkbox" checked data-class="Currency"> Валюта</label>
+            </div>
+
+            <div class="category">
+                <h3>Снаряжение</h3>
+                <label><input type="checkbox" checked data-class="Body Armours"> Доспехи</label>
+                <label><input type="checkbox" checked data-class="Helmets"> Шлемы</label>
+                <label><input type="checkbox" checked data-class="Gloves"> Перчатки</label>
+                <label><input type="checkbox" checked data-class="Boots"> Ботинки</label>
+                <label><input type="checkbox" checked data-class="Shields"> Щиты</label>
+                <label><input type="checkbox" checked data-class="Weapons"> Оружие</label>
+                <label><input type="checkbox" checked data-class="Quivers"> Колчаны</label>
+            </div>
+
+            <div class="category">
+                <h3>Аксессуары</h3>
+                <label><input type="checkbox" checked data-class="Amulets"> Амулеты</label>
+                <label><input type="checkbox" checked data-class="Rings"> Кольца</label>
+                <label><input type="checkbox" checked data-class="Belts"> Пояса</label>
+                <label><input type="checkbox" checked data-class="Jewels"> Самоцветы</label>
+                <label><input type="checkbox" checked data-class="Abyss Jewels"> Бездновые самоцветы</label>
+            </div>
+
+            <div class="category">
+                <h3>Другое</h3>
+                <label><input type="checkbox" checked data-class="Maps"> Карты</label>
+                <label><input type="checkbox" checked data-class="Gems"> Камни</label>
+                <label><input type="checkbox" checked data-class="Flasks"> Флаконы</label>
+                <label><input type="checkbox" checked data-rarity="Normal"> Обычные предметы</label>
+                <label><input type="checkbox" checked data-rarity="Magic"> Магические предметы</label>
+                <label><input type="checkbox" checked data-rarity="Rare"> Редкие предметы</label>
+                <label><input type="checkbox" checked data-rarity="Unique"> Уникальные предметы</label>
+            </div>
+        </div>
+
+        <!-- Кнопки управления -->
+        <div class="button-group">
+            <button onclick="generateFilter()">Сгенерировать фильтр</button>
+            <span id="downloadButtonContainer"></span>
+        </div>
+
+        <h3>Результат (готовый код фильтра):</h3>
+        <textarea id="filterOutput" readonly></textarea>
+    </div>
+
+    <script>
+        function generateFilter() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            let showRules = [];
+            let hideRules = [];
+
+            checkboxes.forEach(checkbox => {
+                if (checkbox.checked) {
+                    const itemClass = checkbox.getAttribute('data-class');
+                    const rarity = checkbox.getAttribute('data-rarity');
+
+                    if (itemClass) {
+                        showRules.push(`Show\n    Class "${itemClass}"`);
+                    } else if (rarity) {
+                        showRules.push(`Show\n    Rarity ${rarity}`);
+                    }
+                } else {
+                    const itemClass = checkbox.getAttribute('data-class');
+                    const rarity = checkbox.getAttribute('data-rarity');
+
+                    if (itemClass) {
+                        hideRules.push(`Hide\n    Class "${itemClass}"`);
+                    } else if (rarity) {
+                        hideRules.push(`Hide\n    Rarity ${rarity}`);
+                    }
+                }
+            });
+
+            // Добавляем базовые настройки для валюты (если включена)
+            const currencyCheckbox = document.querySelector('input[data-class="Currency"]');
+            if (currencyCheckbox && currencyCheckbox.checked) {
+                showRules.push(
+                    `Show\n    Class "Currency"\n    SetBorderColor 255 255 0\n    SetTextColor 255 255 255\n    SetBackgroundColor 0 0 0\n    PlayAlertSound 1 300\n    MinimapIcon 1 Yellow Circle`
+                );
+            }
+
+            const filterCode = [...showRules, ...hideRules].join('\n\n');
+            document.getElementById('filterOutput').value = filterCode;
+
+            // Показываем кнопку скачивания после генерации
+            const downloadButtonContainer = document.getElementById('downloadButtonContainer');
+            downloadButtonContainer.innerHTML = `
+                <button onclick="saveFilterFile()">Скачать фильтр</button>
+            `;
+        }
+
+        function saveFilterFile() {
+            const filterCode = document.getElementById('filterOutput').value;
+            if (!filterCode) {
+                alert('Сначала сгенерируйте фильтр!');
+                return;
+            }
+
+            const blob = new Blob([filterCode], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'poe-custom-filter.filter';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Инициализация при загрузке
+        window.onload = function() {
+            // Изначально кнопки скачивания нет — она появляется после генерации
+            document.getElementById('downloadButtonContainer').innerHTML = '';
+        };
+    </script>
+</body>
+</html>
